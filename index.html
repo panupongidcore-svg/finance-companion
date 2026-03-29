@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>บ้านการเงินส่วนตัว</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Finance Companion</p>
+          <h1>บ้านการเงินส่วนตัว</h1>
+          <p class="hero-text">
+            เว็บแอพจัดการรายรับ รายจ่าย เงินออม ผ่อนของ และหนี้ยืมคืน
+            โดยยกโครงมาจาก Google Sheet ตัวอย่าง แต่ปรับให้ใช้ผ่านเว็บได้ทุกที่
+          </p>
+        </div>
+        <button id="settingsOpenBtn" class="settings-trigger" type="button" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.06 7.06 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.51.39 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .49.42h3.8a.5.5 0 0 0 .49-.42l.36-2.54c.58-.23 1.12-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
+            ></path>
+          </svg>
+        </button>
+      </header>
+
+      <section id="settingsModal" class="settings-modal" hidden>
+        <div class="settings-backdrop" data-action="close-settings"></div>
+        <aside class="settings-drawer" aria-label="Settings menu">
+          <div class="settings-head">
+            <div>
+              <p class="section-kicker">Control center</p>
+              <h2>Settings</h2>
+            </div>
+            <button id="settingsCloseBtn" class="settings-close" type="button" aria-label="Close settings">x</button>
+          </div>
+
+          <article class="settings-card">
+            <div class="panel-head wrap">
+              <div>
+                <p class="section-kicker">Live sync</p>
+                <h3>Google Sheets API (OAuth)</h3>
+              </div>
+              <div id="syncStatusBadge" class="pill-note sync-status sync-idle">ยังไม่ได้ตั้งค่า</div>
+            </div>
+
+            <form id="syncForm" class="sync-form">
+              <label class="sync-url">
+                OAuth Client ID
+                <input
+                  id="syncClientIdInput"
+                  name="clientId"
+                  type="text"
+                  placeholder="YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+                />
+              </label>
+
+              <label class="sync-url">
+                Spreadsheet URL หรือ Spreadsheet ID
+                <input
+                  id="syncSpreadsheetRefInput"
+                  name="spreadsheetRef"
+                  type="text"
+                  placeholder="https://docs.google.com/spreadsheets/d/... หรือ spreadsheet id"
+                />
+              </label>
+
+              <label class="sync-toggle">
+                <input id="autoSyncCheckbox" name="autoSync" type="checkbox" />
+                <span>Auto-sync ทุกครั้งที่มีการแก้ข้อมูลในแอพ</span>
+              </label>
+
+              <div class="sync-actions">
+                <button id="saveSyncSettingsBtn" class="ghost-button" type="submit">บันทึกการตั้งค่า</button>
+                <button id="authorizeGoogleBtn" class="ghost-button" type="button">เชื่อม Google</button>
+                <button id="revokeGoogleBtn" class="ghost-button" type="button">ตัดการเชื่อมต่อ</button>
+                <button id="pullSyncBtn" class="ghost-button" type="button">ดึงจาก Sheets</button>
+                <button id="pushSyncBtn" class="primary-button" type="button">บันทึกขึ้น Sheets</button>
+              </div>
+            </form>
+
+            <p id="syncHelpText" class="sync-help">
+              แอพจะขอสิทธิ์ผ่าน Google OAuth ใน browser แล้วอ่านและเขียนข้อมูลตรงไปยัง Google Sheets API โดยไม่ผ่าน Apps Script
+            </p>
+          </article>
+
+          <article class="settings-card">
+            <div class="panel-head wrap">
+              <div>
+                <p class="section-kicker">Data tools</p>
+                <h3>จัดการข้อมูลในแอพ</h3>
+              </div>
+            </div>
+
+            <div class="settings-actions">
+              <button id="exportBtn" class="ghost-button" type="button">Export JSON</button>
+              <label class="ghost-button import-label" for="importInput">
+                Import JSON
+              </label>
+              <input id="importInput" type="file" accept="application/json" hidden />
+              <button id="resetBtn" class="ghost-button danger" type="button">รีเซ็ตข้อมูลตัวอย่าง</button>
+            </div>
+          </article>
+        </aside>
+      </section>
+
+      <nav class="tabs" aria-label="Main navigation">
+        <button class="tab is-active" type="button" data-section="dashboard">Dashboard</button>
+        <button class="tab" type="button" data-section="transactions">ธุรกรรม</button>
+        <button class="tab" type="button" data-section="monthly">สรุปรายเดือน</button>
+        <button class="tab" type="button" data-section="installments">ผ่อนของ</button>
+        <button class="tab" type="button" data-section="debts">หนี้ยืมคืน</button>
+      </nav>
+
+      <main class="content">
+        <section class="screen is-active" id="dashboardSection">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">ภาพรวมล่าสุด</p>
+              <h2>แดชบอร์ด</h2>
+            </div>
+            <div class="pill-note" id="activeMonthBadge"></div>
+          </div>
+
+          <div class="summary-grid" id="summaryCards"></div>
+
+          <div class="two-column">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Trend</p>
+                  <h3>ภาพรวมรายเดือน</h3>
+                </div>
+              </div>
+              <div id="monthlyTrend" class="trend-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Breakdown</p>
+                  <h3>รายจ่ายเดือนล่าสุด</h3>
+                </div>
+              </div>
+              <div id="expenseBreakdown" class="breakdown-list"></div>
+            </article>
+          </div>
+
+          <div class="two-column">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Highlights</p>
+                  <h3>รายการเด่นของเดือน</h3>
+                </div>
+              </div>
+              <div id="monthHighlights" class="stack-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Snapshot</p>
+                  <h3>สถานะภาระผูกพัน</h3>
+                </div>
+              </div>
+              <div class="donut-card">
+                <div id="installmentDonut" class="donut-chart" aria-label="กราฟวงกลมสถานะการผ่อน"></div>
+                <div id="installmentDonutLegend" class="donut-legend"></div>
+              </div>
+              <div id="obligationCards" class="stack-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="transactionsSection">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">เงินเข้าออกทั้งหมด</p>
+              <h2>ธุรกรรม</h2>
+            </div>
+          </div>
+
+          <div class="two-column align-start">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Add entry</p>
+                  <h3>เพิ่มรายการใหม่</h3>
+                </div>
+              </div>
+
+              <form id="transactionForm" class="entry-form">
+                <label>
+                  ประเภท
+                  <select id="transactionTypeInput" name="type" required>
+                    <option value="income">รายรับ</option>
+                    <option value="expense">รายจ่าย</option>
+                    <option value="saving">ออม / ลงทุน</option>
+                  </select>
+                </label>
+                <label>
+                  วันที่
+                  <input type="date" name="date" required />
+                </label>
+                <label>
+                  ชื่อรายการ
+                  <input type="text" name="title" placeholder="เช่น เงินเดือน" required />
+                </label>
+                <label>
+                  กลุ่ม
+                  <select id="transactionCategoryInput" name="category" required></select>
+                </label>
+                <label>
+                  จำนวนเงิน
+                  <input type="text" name="amount" inputmode="decimal" placeholder="เช่น 1999.50" required />
+                  <span class="field-hint">ใส่ทศนิยมได้ เช่น 1999.50 หรือ 1999,50</span>
+                </label>
+                <label>
+                  บัญชี / ที่มา
+                  <select id="transactionAccountInput" name="account"></select>
+                </label>
+                <button class="primary-button" type="submit">บันทึกรายการ</button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head wrap">
+                <div>
+                  <p class="section-kicker">Filter</p>
+                  <h3>ดูรายการย้อนหลัง</h3>
+                </div>
+                <div class="filters">
+                  <label>
+                    เดือน
+                    <select id="transactionMonthFilter"></select>
+                  </label>
+                  <label>
+                    ประเภท
+                    <select id="transactionTypeFilter">
+                      <option value="all">ทั้งหมด</option>
+                      <option value="income">รายรับ</option>
+                      <option value="expense">รายจ่าย</option>
+                      <option value="saving">ออม / ลงทุน</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>วันที่</th>
+                      <th>ชื่อรายการ</th>
+                      <th>กลุ่ม</th>
+                      <th>ประเภท</th>
+                      <th>บัญชี</th>
+                      <th class="right">จำนวนเงิน</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="transactionRows"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="monthlySection">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Month by month</p>
+              <h2>สรุปรายเดือน</h2>
+            </div>
+          </div>
+
+          <article class="panel">
+            <div class="panel-head wrap">
+              <div>
+                <p class="section-kicker">Summary table</p>
+                <h3>รวมรายเดือนทั้งหมด</h3>
+              </div>
+              <label class="filters">
+                เลือกเดือน
+                <select id="monthlyFocusFilter"></select>
+              </label>
+            </div>
+
+            <div class="summary-grid compact" id="monthlyFocusCards"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>เดือน</th>
+                    <th class="right">รายรับ</th>
+                    <th class="right">รายจ่าย</th>
+                    <th class="right">ออม / ลงทุน</th>
+                    <th class="right">คงเหลือ</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyRows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="screen" id="installmentsSection">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Installment tracker</p>
+              <h2>ผ่อนของ</h2>
+            </div>
+          </div>
+
+          <div class="two-column align-start">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Add plan</p>
+                  <h3>เพิ่มแผนผ่อนใหม่</h3>
+                </div>
+              </div>
+
+              <form id="installmentForm" class="entry-form">
+                <label>
+                  ชื่อของที่ผ่อน
+                  <input type="text" name="name" placeholder="เช่น iPad Air 6" required />
+                </label>
+                <label>
+                  จำนวนงวดทั้งหมด
+                  <input type="number" name="totalInstallments" min="1" required />
+                </label>
+                <label>
+                  จ่ายแล้วกี่งวด
+                  <input type="number" name="paidInstallments" min="0" value="0" required />
+                </label>
+                <label>
+                  ค่างวด
+                  <input type="text" name="installmentAmount" inputmode="decimal" placeholder="เช่น 1950.00" required />
+                  <span class="field-hint">ใส่ทศนิยมได้ เช่น 1950.00 หรือ 1950,00</span>
+                </label>
+                <label>
+                  เดือนเริ่มงวดแรก
+                  <input type="month" name="startMonth" required />
+                  <span class="field-hint">รูปแบบคือ YYYY-MM เช่น 2026-03 และหมายถึงเดือนของงวดแรก</span>
+                </label>
+                <button class="primary-button" type="submit">บันทึกแผนผ่อน</button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Active plans</p>
+                  <h3>สถานะการผ่อน</h3>
+                </div>
+              </div>
+              <div id="installmentCards" class="card-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="debtsSection">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Borrow & repay</p>
+              <h2>หนี้ยืมคืน</h2>
+            </div>
+          </div>
+
+          <div class="two-column align-start">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="section-kicker">Add debt log</p>
+                  <h3>บันทึกรายการยืมหรือคืน</h3>
+                </div>
+              </div>
+
+              <form id="debtForm" class="entry-form">
+                <label>
+                  ประเภท
+                  <select name="direction" required>
+                    <option value="borrow">ยืม</option>
+                    <option value="repay">คืน</option>
+                  </select>
+                </label>
+                <label>
+                  วันที่
+                  <input type="date" name="date" required />
+                </label>
+                <label>
+                  ชื่อรายการ
+                  <input type="text" name="title" placeholder="เช่น ยืมซื้อของ" required />
+                </label>
+                <label>
+                  จำนวนเงิน
+                  <input type="text" name="amount" inputmode="decimal" placeholder="เช่น 5000.00" required />
+                  <span class="field-hint">ใส่ทศนิยมได้ เช่น 5000.00 หรือ 5000,00</span>
+                </label>
+                <label>
+                  หมายเหตุ
+                  <input type="text" name="counterparty" placeholder="เช่น ตัวเอง / สาวน้อย" />
+                </label>
+                <button class="primary-button" type="submit">บันทึกหนี้</button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head wrap">
+                <div>
+                  <p class="section-kicker">Ledger</p>
+                  <h3>รายการยืมคืนทั้งหมด</h3>
+                </div>
+                <label class="filters">
+                  ประเภท
+                  <select id="debtFilter">
+                    <option value="all">ทั้งหมด</option>
+                    <option value="borrow">ยืม</option>
+                    <option value="repay">คืน</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="summary-grid compact" id="debtCards"></div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>วันที่</th>
+                      <th>ชื่อรายการ</th>
+                      <th>ประเภท</th>
+                      <th>หมายเหตุ</th>
+                      <th class="right">จำนวนเงิน</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="debtRows"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
